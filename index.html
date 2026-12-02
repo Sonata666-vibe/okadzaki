@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Okadzaki Sushi</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#0d0d10; --card:#17171c; --card2:#22222a; --line:#2c2c35;
+  --text:#f5f1e8; --muted:#9b97a3; --red:#d7263d; --red2:#ff5a4e; --gold:#e9b44c;
+  --r:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;padding-bottom:120px;overscroll-behavior-y:none}
+button{font-family:inherit;cursor:pointer}
+/* HERO */
+.hero{position:relative;padding:26px 20px 18px;overflow:hidden;
+  background:
+   radial-gradient(circle at 0 100%, transparent 14px, rgba(255,255,255,.035) 15px, transparent 17px) 0 0/34px 18px,
+   radial-gradient(circle at 17px 100%, transparent 14px, rgba(255,255,255,.035) 15px, transparent 17px) 0 9px/34px 18px,
+   linear-gradient(180deg,#1a0f12 0%,var(--bg) 100%)}
+.brand{display:flex;align-items:center;gap:14px}
+.seal{width:54px;height:54px;flex:none}
+.brand h1{font-size:25px;letter-spacing:5px;font-weight:800}
+.brand p{color:var(--muted);font-size:13px;letter-spacing:2px;text-transform:uppercase;margin-top:3px}
+.chips{display:flex;gap:8px;margin-top:16px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;font-size:12.5px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);color:#d9d5cc}
+/* TABS */
+.tabs{display:flex;gap:6px;margin:6px 16px 0;padding:5px;background:var(--card);border-radius:16px;position:sticky;top:8px;z-index:6;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.tab{flex:1;padding:11px;border-radius:12px;background:transparent;border:none;color:var(--muted);font-weight:700;font-size:15px;transition:.2s}
+.tab.active{background:linear-gradient(135deg,var(--red),var(--red2));color:#fff}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 12px;scrollbar-width:none;position:sticky;top:62px;z-index:5;background:linear-gradient(var(--bg) 75%,transparent)}
+.cats::-webkit-scrollbar{display:none}
+.cat{white-space:nowrap;padding:8px 14px;border-radius:999px;background:var(--card);color:var(--muted);font-size:14px;border:1px solid var(--line);font-weight:600}
+.cat.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+.sec{font-size:19px;font-weight:800;padding:14px 18px 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
+.item{background:var(--card);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;position:relative;border:1px solid rgba(255,255,255,.04)}
+.pic{aspect-ratio:1/1;background:radial-gradient(circle at 50% 40%,#2a2a33,#141418 75%);display:block}
+.pic svg{width:100%;height:100%;display:block}
+.badges{position:absolute;top:8px;left:8px;display:flex;gap:4px;flex-wrap:wrap}
+.badge{font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:8px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);letter-spacing:.3px}
+.badge.hit{background:var(--red)}.badge.new{background:var(--gold);color:#1a1205}
+.info{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.name{font-weight:750;font-size:15px;line-height:1.2}
+.meta{color:var(--muted);font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:8px}
+.price{font-weight:800;font-size:15px}
+.add{background:var(--card2);color:var(--text);border:none;border-radius:12px;width:36px;height:34px;font-weight:700;font-size:20px;line-height:1}
+.qty{display:flex;align-items:center;gap:6px;background:var(--red);border-radius:12px;padding:3px}
+.qty button{width:28px;height:28px;border:none;border-radius:9px;background:rgba(255,255,255,.18);color:#fff;font-size:17px;font-weight:800}
+.qty span{min-width:14px;text-align:center;font-weight:800;font-size:14px}
+/* BAR */
+.cartbar{position:fixed;left:12px;right:12px;bottom:14px;background:linear-gradient(135deg,var(--red),var(--red2));border-radius:18px;padding:16px 20px;display:none;justify-content:space-between;align-items:center;font-weight:800;font-size:16px;box-shadow:0 12px 30px rgba(215,38,61,.4);border:none;color:#fff;z-index:20}
+/* SHEETS */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;z-index:30;backdrop-filter:blur(3px)}
+.sheet.open{display:flex}
+.box{background:var(--bg);width:100%;max-height:93vh;overflow-y:auto;border-radius:26px 26px 0 0;padding:10px 18px 30px;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.box h2{font-size:22px;margin-bottom:12px}
+.dpic{border-radius:22px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#2a2a33,#141418 75%);aspect-ratio:1/1;max-height:46vh;margin:0 auto 14px}
+.dpic svg{width:100%;height:100%}
+.ddesc{color:#cfcabf;font-size:15px;line-height:1.45}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.tag{font-size:12px;padding:5px 9px;border-radius:9px;background:var(--card);color:var(--muted)}
+.line{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;gap:10px}
+.line small{color:var(--muted)}
+.sum{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-top:8px}
+.total{display:flex;justify-content:space-between;font-weight:800;font-size:19px;margin:10px 0 4px}
+label{display:block;color:var(--muted);font-size:13px;margin:14px 0 6px;font-weight:600}
+input,textarea{width:100%;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:13px 14px;font-size:16px;font-family:inherit;outline:none}
+input:focus,textarea:focus{border-color:var(--red)}
+textarea{resize:none;height:72px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;min-width:30%;padding:12px 8px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:700;font-size:14px}
+.seg button.active{border-color:var(--red);background:rgba(215,38,61,.16)}
+.seg button small{display:block;color:var(--muted);font-weight:500;font-size:11px;margin-top:2px}
+.big{width:100%;margin-top:22px;padding:17px;border:none;border-radius:16px;background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;font-weight:800;font-size:17px}
+.big:disabled{opacity:.5}
+.ghost{width:100%;margin-top:10px;padding:14px;border:none;border-radius:16px;background:var(--card);color:var(--muted);font-weight:700;font-size:15px}
+.stepper{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px}
+.stepper button{width:42px;height:38px;border:none;border-radius:10px;background:var(--card2);color:var(--text);font-size:20px;font-weight:800}
+.stepper span{font-weight:800;font-size:16px}
+.note{background:rgba(233,180,76,.1);border:1px solid rgba(233,180,76,.25);color:#f0d39a;border-radius:14px;padding:11px 13px;font-size:13px;line-height:1.4;margin-top:12px}
+/* BOOKING */
+.page{display:none}.page.active{display:block}
+.book{padding:8px 16px}
+.bhero{border-radius:22px;padding:18px;background:linear-gradient(135deg,#2a1216,#17171c);border:1px solid rgba(215,38,61,.25)}
+.bhero h3{font-size:20px}.bhero p{color:var(--muted);font-size:13.5px;margin-top:5px;line-height:1.4}
+.days{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.days::-webkit-scrollbar{display:none}
+.day{flex:none;width:58px;padding:9px 0;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);text-align:center}
+.day b{display:block;font-size:18px}.day small{font-size:11px;color:var(--muted);text-transform:uppercase}
+.day.active{background:var(--red);border-color:var(--red)}.day.active small{color:#ffd9d9}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.slot{padding:10px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:700;font-size:14px}
+.slot.active{background:var(--red);border-color:var(--red)}
+.slot:disabled{opacity:.25}
+/* SUCCESS */
+.done{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+.done.open{display:flex}
+.check{width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--red2));display:flex;align-items:center;justify-content:center;font-size:46px;box-shadow:0 0 0 12px rgba(215,38,61,.12),0 0 0 26px rgba(215,38,61,.06);margin-bottom:28px;animation:pop .4s ease}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+.done h2{font-size:26px}.done p{color:var(--muted);margin-top:10px;line-height:1.5;font-size:15px}
+.done .num{font-size:15px;color:var(--gold);font-weight:800;letter-spacing:1px;margin-top:6px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-3px}
+@keyframes s{to{transform:rotate(360deg)}}
+footer{color:#5d5a63;font-size:12px;text-align:center;padding:26px 0 0}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="brand">
+    <svg class="seal" viewBox="0 0 60 60"><defs><radialGradient id="sg" cx=".35" cy=".3"><stop offset="0" stop-color="#ff4a4a"/><stop offset="1" stop-color="#b3111f"/></radialGradient></defs>
+      <rect x="3" y="3" width="54" height="54" rx="14" fill="url(#sg)"/>
+      <rect x="7" y="7" width="46" height="46" rx="10" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>
+      <text x="30" y="28" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" font-family="serif">岡</text>
+      <text x="30" y="47" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" font-family="serif">崎</text></svg>
+    <div><h1>OKADZAKI</h1><p>Sushi · Rolls · Sets</p></div>
+  </div>
+  <div class="chips" id="chips"></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-page="menu">🍣 Menu</button>
+  <button class="tab" data-page="book">🪑 Book a table</button>
+</div>
+
+<div class="page active" id="page-menu">
+  <div class="cats" id="cats"></div>
+  <div id="list"></div>
+  <footer>Okadzaki Sushi · made fresh to order</footer>
+</div>
+
+<div class="page" id="page-book">
+  <div class="book">
+    <div class="bhero"><h3>Reserve your table</h3><p>Pick a day and time — we'll confirm your booking right here in the chat within a few minutes.</p></div>
+    <label>Day</label><div class="days" id="days"></div>
+    <label>Time</label><div class="slots" id="slots"></div>
+    <label>Guests</label>
+    <div class="stepper"><button id="gMinus">−</button><span id="gVal">2 guests</span><button id="gPlus">+</button></div>
+    <label>Seating</label>
+    <div class="seg" id="zone">
+      <button class="active" data-v="Main hall">Main hall</button>
+      <button data-v="By the window">Window</button>
+      <button data-v="Sushi bar counter">Sushi bar</button>
+    </div>
+    <label>Occasion <small style="font-weight:400">(optional)</small></label>
+    <div class="seg" id="occ">
+      <button data-v="Birthday">🎂 Birthday</button>
+      <button data-v="Date">💞 Date</button>
+      <button data-v="Business">💼 Business</button>
+    </div>
+    <label>Name</label><input id="bName" placeholder="Your name" autocomplete="name">
+    <label>Phone</label><input id="bPhone" type="tel" placeholder="+7 7__ ___ __ __" autocomplete="tel">
+    <label>Wishes</label><textarea id="bNote" placeholder="High chair, allergies, a cake surprise…"></textarea>
+    <button class="big" id="bSend">Request booking</button>
+    <p class="note" id="bInfo"></p>
+  </div>
+</div>
+
+<button class="cartbar" id="cartbar"><span id="cartCount"></span><span id="cartSum"></span></button>
+
+<!-- ITEM DETAIL -->
+<div class="sheet" id="dSheet"><div class="box">
+  <div class="grab"></div>
+  <div class="dpic" id="dPic"></div>
+  <h2 id="dName"></h2>
+  <p class="ddesc" id="dDesc"></p>
+  <div class="tags" id="dTags"></div>
+  <div class="row" style="padding-top:4px"><div class="price" id="dPrice" style="font-size:22px"></div><div id="dCtl"></div></div>
+</div></div>
+
+<!-- CHECKOUT -->
+<div class="sheet" id="cSheet"><div class="box">
+  <div class="grab"></div>
+  <h2>Your order</h2>
+  <div id="lines"></div>
+  <label>How would you like it?</label>
+  <div class="seg" id="mode">
+    <button class="active" data-v="Delivery">🛵 Delivery<small id="feeHint"></small></button>
+    <button data-v="Pickup">🏃 Pickup<small id="pickHint"></small></button>
+  </div>
+  <div id="sums"></div>
+  <label>Name</label><input id="oName" autocomplete="name">
+  <label>Phone</label><input id="oPhone" type="tel" placeholder="+7 7__ ___ __ __" autocomplete="tel">
+  <div id="addrWrap">
+    <label>Address</label><input id="oAddr" placeholder="Street, building" autocomplete="street-address">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px">
+      <input id="oApt" placeholder="Apt"><input id="oEnt" placeholder="Entrance"><input id="oFloor" placeholder="Floor">
+    </div>
+  </div>
+  <label>When</label>
+  <div class="seg" id="when">
+    <button class="active" data-v="As soon as possible">⚡ ASAP</button>
+    <button data-v="later">🕒 Schedule</button>
+  </div>
+  <input id="oTime" type="time" style="margin-top:8px;display:none" value="19:00">
+  <label>Payment</label>
+  <div class="seg" id="pay">
+    <button class="active" data-v="Card on receipt">💳 Card</button>
+    <button data-v="Cash">💵 Cash</button>
+    <button data-v="Bank transfer">📲 Transfer</button>
+  </div>
+  <label>Chopsticks sets</label>
+  <div class="stepper"><button id="cMinus">−</button><span id="cVal">2</span><button id="cPlus">+</button></div>
+  <label>Comment</label><textarea id="oNote" placeholder="No wasabi, extra ginger, call before arriving…"></textarea>
+  <p class="note" id="minNote" style="display:none"></p>
+  <button class="big" id="oSend">Place order</button>
+  <button class="ghost" id="oClose">Back to menu</button>
+</div></div>
+
+<div class="done" id="done">
+  <div class="check">✓</div>
+  <h2 id="doneTitle">Order sent!</h2>
+  <div class="num" id="doneNum"></div>
+  <p id="doneText"></p>
+  <button class="big" id="doneClose" style="max-width:340px">Back to chat</button>
+  <button class="ghost" id="doneMore" style="max-width:340px">Keep browsing</button>
+</div>
+
+<script>
+/* =========================================================
+   SETTINGS (shared with the bot script — keep them in sync)
+   ========================================================= */
+const CONFIG = {
+  currency: "₸",
+  hours: "11:00–23:00",
+  openHour: 11, closeHour: 23,      // booking slots are generated from these
+  deliveryFee: 1000,
+  freeDeliveryFrom: 10000,
+  minDelivery: 5000,
+  pickupDiscount: 10,               // % off for pickup, 0 to disable
+  deliveryTime: "45–60 min",
+  // used only if the page is opened without the bot (preview mode):
+  fallbackAdmin: "",                // e.g. "okadzaki_admin" (no @)
+};
+
+/* ---------------- FOOD ILLUSTRATIONS (pure SVG) ---------------- */
+const C = {rice:"#f4efe4",grain:"#e2dac8",nori:"#1a241e",salmon:"#f37a4a",salmonL:"#ffd0b8",tuna:"#c9283e",tunaL:"#e86a7a",
+  eel:"#5e3216",eelL:"#9a5a2c",avo:"#9cc74f",avoD:"#5f8f2a",cuc:"#7bbf55",cheese:"#fffaf0",crab:"#f6eee2",crabR:"#e85a3e",
+  shrimp:"#ff8f6b",mango:"#ffb627",tobiko:"#ff6a1a",tempura:"#d9a03a",spicy:"#e2452b",gold:"#f5c542",carrot:"#f08a24",omelet:"#f7d34a"};
+let UID=0;
+const P = (n)=>n.toFixed(1);
+function plate(){return `<g transform="rotate(-7 100 104)"><rect x="16" y="40" width="168" height="126" rx="16" fill="#000" opacity=".35" transform="translate(4 8)"/><rect x="16" y="40" width="168" height="126" rx="16" fill="#25252c"/><rect x="16" y="40" width="168" height="126" rx="16" fill="none" stroke="#3b3b45" stroke-width="2"/><path d="M30 70 Q100 62 170 74 M30 120 Q100 112 170 126" stroke="#2c2c34" stroke-width="2" fill="none"/></g>`}
+function board(){return `<rect x="14" y="44" width="176" height="124" rx="12" fill="#000" opacity=".35" transform="translate(3 7)"/><rect x="14" y="44" width="172" height="120" rx="12" fill="#a8743f"/><g stroke="#8f5f30" stroke-width="1.6" fill="none" opacity=".7"><path d="M20 62 Q100 56 182 64"/><path d="M20 96 Q100 102 182 94"/><path d="M20 132 Q100 126 182 136"/><path d="M20 152 Q100 156 182 150"/></g><rect x="14" y="44" width="172" height="120" rx="12" fill="none" stroke="#c58f55" stroke-width="2"/>`}
+function blobs(cx,cy,r,fill){
+  const n=fill.length; if(n===1) return `<circle cx="${P(cx)}" cy="${P(cy)}" r="${P(r*.75)}" fill="${fill[0]}"/>`;
+  return fill.map((c,i)=>{const a=i*2*Math.PI/n-Math.PI/2+.4, d=r*.42;return `<circle cx="${P(cx+Math.cos(a)*d)}" cy="${P(cy+Math.sin(a)*d)}" r="${P(r*(n===2?.52:.46))}" fill="${c}"/>`}).join("");
+}
+function dots(cx,cy,r1,r2,n,colors,sz){let s="";for(let k=0;k<n;k++){const a=k*2.399+cx*.13,rr=r1+((k*37)%100)/100*(r2-r1);s+=`<ellipse cx="${P(cx+Math.cos(a)*rr)}" cy="${P(cy+Math.sin(a)*rr)}" rx="${sz}" ry="${P(sz*.65)}" transform="rotate(${(k*47)%180} ${P(cx+Math.cos(a)*rr)} ${P(cy+Math.sin(a)*rr)})" fill="${colors[k%colors.length]}"/>`}return s}
+function slice(cx,cy,R,o){
+  let s=`<ellipse cx="${P(cx+3)}" cy="${P(cy+6)}" rx="${P(R)}" ry="${P(R*.94)}" fill="#000" opacity=".4"/>`;
+  const fill=o.fill||[C.cheese];
+  if(o.out==="nori"){ // hosomaki / futomaki
+    s+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.nori}"/><circle cx="${cx}" cy="${cy}" r="${P(R*.88)}" fill="${C.rice}"/><circle cx="${cx}" cy="${cy}" r="${P(R*.88)}" fill="none" stroke="${C.grain}" stroke-width="${P(R*.18)}" stroke-dasharray="2 3"/>`;
+    s+=blobs(cx,cy,R*.48,fill);
+  } else { // uramaki (rice outside)
+    const outC = o.out==="tobiko"?C.tobiko: o.out==="tempura"?C.tempura: C.rice;
+    s+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${outC}"/>`;
+    if(o.out==="tobiko") s+=dots(cx,cy,R*.66,R*.95,26,["#ff8a3a","#e85a10","#ffb070"],R*.07);
+    else if(o.out==="tempura") s+=dots(cx,cy,R*.6,R*.95,22,["#f0c060","#b97b22","#ffe09a"],R*.1);
+    else { s+=`<circle cx="${cx}" cy="${cy}" r="${P(R*.82)}" fill="none" stroke="${C.grain}" stroke-width="${P(R*.3)}" stroke-dasharray="2 3"/>`;
+      if(o.out==="sesame") s+=dots(cx,cy,R*.66,R*.95,20,["#2b2620","#f9f3df","#c9b27a"],R*.065); }
+    s+=`<circle cx="${cx}" cy="${cy}" r="${P(R*.6)}" fill="${C.nori}"/><circle cx="${cx}" cy="${cy}" r="${P(R*.53)}" fill="${C.rice}"/>`;
+    s+=blobs(cx,cy,R*.4,fill);
+  }
+  if(o.top==="salmon"||o.top==="tuna"){
+    const a=o.top==="salmon"?C.salmon:C.tuna, b=o.top==="salmon"?C.salmonL:C.tunaL;
+    s+=`<path d="M${P(cx-R*1.02)} ${P(cy-R*.1)} A${R} ${R} 0 0 1 ${P(cx+R*1.02)} ${P(cy-R*.1)} Q${cx} ${P(cy+R*.25)} ${P(cx-R*1.02)} ${P(cy-R*.1)}Z" fill="${a}"/>`;
+    for(let k=1;k<4;k++) s+=`<path d="M${P(cx-R*.9+k*R*.42)} ${P(cy-R*.95+k*.05)} Q${P(cx-R*.75+k*R*.42)} ${P(cy-R*.4)} ${P(cx-R*.95+k*R*.42)} ${P(cy+R*.05)}" stroke="${b}" stroke-width="${P(R*.07)}" fill="none" opacity=".85"/>`;
+    if(o.torch) s+=`<path d="M${P(cx-R*.8)} ${P(cy-R*.45)} Q${cx} ${P(cy-R*.7)} ${P(cx+R*.8)} ${P(cy-R*.45)}" stroke="#7a2a10" stroke-width="${P(R*.1)}" fill="none" opacity=".45" stroke-linecap="round"/>`;
+  }
+  if(o.top==="eel"){
+    s+=`<path d="M${P(cx-R*1.05)} ${P(cy-R*.25)} Q${cx} ${P(cy-R*.55)} ${P(cx+R*1.05)} ${P(cy-R*.25)} L${P(cx+R*1.0)} ${P(cy+R*.2)} Q${cx} ${P(cy-R*.05)} ${P(cx-R*1.0)} ${P(cy+R*.2)}Z" fill="${C.eel}"/><path d="M${P(cx-R*.7)} ${P(cy-R*.28)} Q${cx} ${P(cy-R*.45)} ${P(cx+R*.6)} ${P(cy-R*.25)}" stroke="${C.eelL}" stroke-width="${P(R*.08)}" fill="none" stroke-linecap="round"/>`;
+    s+=`<path d="M${P(cx-R*.95)} ${P(cy+R*.45)} Q${cx} ${P(cy+R*.15)} ${P(cx+R*.95)} ${P(cy+R*.45)} L${P(cx+R*.8)} ${P(cy+R*.7)} Q${cx} ${P(cy+R*.45)} ${P(cx-R*.8)} ${P(cy+R*.7)}Z" fill="${C.avo}"/>`;
+  }
+  if(o.top==="baked"){
+    const g="bk"+(++UID);
+    s+=`<defs><radialGradient id="${g}" cx=".4" cy=".35"><stop offset="0" stop-color="#ffd27a"/><stop offset=".6" stop-color="#f0a040"/><stop offset="1" stop-color="#b8601c"/></radialGradient></defs><circle cx="${cx}" cy="${cy}" r="${P(R*1.02)}" fill="url(#${g})"/>`;
+    s+=dots(cx,cy,R*.1,R*.85,9,["#9a4a12","#c06a20"],R*.12);
+    s+=`<path d="M${P(cx-R*.7)} ${P(cy-R*.2)} q${P(R*.23)} ${P(-R*.3)} ${P(R*.46)} 0 t${P(R*.46)} 0 t${P(R*.46)} 0" stroke="#5a2a10" stroke-width="${P(R*.07)}" fill="none" stroke-linecap="round"/>`;
+    if(o.onion) s+=dots(cx,cy,R*.1,R*.7,6,["#5fb53c"],R*.07);
+  }
+  if(o.crown) s+=`<circle cx="${P(cx)}" cy="${P(cy-R*.1)}" r="${P(R*.32)}" fill="${o.crown}"/>`+dots(cx,cy-R*.1,0,R*.28,8,["#ff8a3a","#e85a10"],R*.06);
+  return s;
+}
+function garnish(){return `<g><path d="M150 140 q8 -14 20 -6 q-4 14 -20 6z" fill="#f6b3b8"/><path d="M146 148 q12 -8 20 4 q-12 8 -20 -4z" fill="#f9c6c9"/><path d="M156 152 q10 -2 14 10 q-12 2 -14 -10z" fill="#f3a2a9"/></g><path d="M38 146 q4 -12 14 -8 q10 4 4 12 q-8 6 -18 -4z" fill="#8fc040"/><path d="M42 144 q6 -4 10 0" stroke="#b7dd6a" stroke-width="2" fill="none"/>`}
+function drizzle(c){return `<path d="M34 72 q12 18 24 0 t24 0 t24 0 t24 0 t24 0 t20 4" stroke="${c||'#3d1a08'}" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".9"/>`}
+function svg(inner){return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`}
+const ART = {
+  roll(o){return svg(plate()+slice(74,98,33,o)+slice(128,84,30,o)+slice(112,134,33,o)+(o.sauce?drizzle(o.sauce):"")+garnish())},
+  nigiri(f){
+    const fish={salmon:[C.salmon,C.salmonL],tuna:[C.tuna,C.tunaL],eel:[C.eel,C.eelL],shrimp:["#ff9b7b","#fff1ea"]}[f];
+    const one=(x,y)=>`<g transform="translate(${x} ${y}) rotate(-18)"><ellipse cx="3" cy="10" rx="40" ry="18" fill="#000" opacity=".4"/><rect x="-36" y="-12" width="72" height="30" rx="15" fill="${C.rice}"/><rect x="-36" y="-12" width="72" height="30" rx="15" fill="none" stroke="${C.grain}" stroke-width="5" stroke-dasharray="2 3"/><path d="M-42 -4 Q-40 -26 0 -26 Q42 -26 44 -4 Q44 6 34 6 L-32 6 Q-44 6 -42 -4Z" fill="${fish[0]}"/>${f==="eel"?`<rect x="-6" y="-28" width="12" height="38" fill="${C.nori}"/><path d="M-34 -14 Q0 -24 34 -14" stroke="#2a1206" stroke-width="3" fill="none" opacity=".6"/>`:[ -22,-6,10,26].map(k=>`<path d="M${k} -24 q6 12 -2 28" stroke="${fish[1]}" stroke-width="3" fill="none" opacity=".8"/>`).join("")}${f==="shrimp"?`<path d="M40 -6 l16 -12 l-2 16z" fill="#ff6a4a"/>`:""}</g>`;
+    return svg(plate()+one(78,88)+one(122,130)+garnish());
+  },
+  set(list){
+    let s=board(),k=0; const cols=list.length>6?4:3, rows=list.length>6?3:2, R=list.length>6?15:19;
+    const gx=(186-14)/cols, gy=(164-44)/rows;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const o=list[k%list.length];k++;s+=slice(14+gx*(c+.5),44+gy*(r+.5),R,o)}
+    return svg(s);
+  },
+  nigiriSet(){
+    const fs=[[C.salmon,C.salmonL],[C.tuna,C.tunaL],[C.eel,C.eelL],["#ff9b7b","#fff1ea"],[C.salmon,C.salmonL]];
+    let s=board();
+    fs.forEach((f,i)=>{const x=40+i*31,y=i%2?118:96;s+=`<g transform="translate(${x} ${y}) rotate(80)"><rect x="-26" y="-11" width="52" height="22" rx="11" fill="${C.rice}"/><path d="M-30 -2 Q-28 -19 0 -19 Q30 -19 31 -2 Q31 5 24 5 L-23 5 Q-31 5 -30 -2Z" fill="${f[0]}"/><path d="M-10 -17 q4 9 -1 20 M8 -17 q4 9 -1 20" stroke="${f[1]}" stroke-width="2.4" fill="none"/></g>`});
+    return svg(s);
+  },
+  bowl(kind){
+    const broth={miso:"#c9954e",udon:"#b9773a"}[kind];
+    let s=`<ellipse cx="104" cy="112" rx="74" ry="70" fill="#000" opacity=".4"/><circle cx="100" cy="104" r="74" fill="#1b1b20"/><circle cx="100" cy="104" r="74" fill="none" stroke="#a3262f" stroke-width="7"/><circle cx="100" cy="104" r="62" fill="${broth}"/><circle cx="84" cy="90" r="30" fill="#fff" opacity=".07"/>`;
+    if(kind==="miso"){[[78,96],[112,84],[104,120],[126,108],[86,124]].forEach(([x,y])=>s+=`<rect x="${x}" y="${y}" width="13" height="13" rx="2" fill="#fbf6e6" transform="rotate(${x%30} ${x} ${y})"/>`);
+      s+=`<path d="M70 80 q14 -8 22 6 q-12 8 -22 -6z M118 128 q14 -4 18 10 q-14 4 -18 -10z" fill="#2f4a2a"/>`;s+=dots(100,104,8,52,14,["#6fbf45","#9ad46a"],3.2)}
+    else{for(let i=0;i<7;i++)s+=`<path d="M${52+i*3} ${70+i*10} q16 -10 32 0 t32 0 t26 0" stroke="#f3e2b8" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+      s+=`<g fill="#c9783a" stroke="#7a3d14" stroke-width="2"><rect x="72" y="82" width="22" height="16" rx="5"/><rect x="108" y="112" width="22" height="16" rx="5"/><rect x="98" y="78" width="20" height="15" rx="5"/></g>`+dots(100,104,10,50,16,["#f8f1da","#2b2620"],2.2)+dots(100,104,12,50,8,["#6fbf45"],3.4)}
+    return svg(s);
+  },
+  edamame(){let s=plate();for(let i=0;i<9;i++){const x=46+(i%4)*30+(i>3?14:0)+(i>7?10:0),y=80+Math.floor(i/4)*30,a=(i*41)%70-35;
+    s+=`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-22" y="-9" width="44" height="18" rx="9" fill="#5e9f2f"/><circle cx="-11" cy="0" r="6.5" fill="#83c247"/><circle cx="1" cy="0" r="6.5" fill="#83c247"/><circle cx="13" cy="0" r="6" fill="#83c247"/></g>`}
+    return svg(s+dots(100,104,10,70,26,["#ffffff"],1.4));},
+  gyoza(){let s=plate();[[62,86,-20],[104,78,-8],[146,92,6],[84,128,-14],[128,130,4]].forEach(([x,y,a])=>{
+    s+=`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M-26 8 Q0 -30 26 8 Q0 16 -26 8Z" fill="#f2d9a6"/><path d="M-24 8 Q0 18 24 8 Q0 24 -24 8Z" fill="#b8661c"/>${[-14,-6,2,10].map(k=>`<path d="M${k} -10 q3 6 1 12" stroke="#d8b878" stroke-width="2" fill="none"/>`).join("")}</g>`});
+    return svg(s+`<circle cx="158" cy="146" r="16" fill="#1b1b20" stroke="#3d3d48" stroke-width="3"/><circle cx="158" cy="146" r="11" fill="#4a1e0c"/>`);},
+  drink(kind){
+    if(kind==="tea") return svg(`<ellipse cx="104" cy="114" rx="62" ry="58" fill="#000" opacity=".4"/><circle cx="100" cy="104" r="60" fill="#e9e2d2"/><circle cx="100" cy="104" r="60" fill="none" stroke="#3b5d3a" stroke-width="6" stroke-dasharray="4 8"/><circle cx="100" cy="104" r="48" fill="#a9b84a"/><circle cx="100" cy="104" r="48" fill="#6f8d24" opacity=".5"/><ellipse cx="86" cy="90" rx="18" ry="10" fill="#fff" opacity=".18"/>`);
+    const top={matcha:"#f6f1e4",yuzu:"#ffe066",ramune:"#bfe8ff"}[kind], bot={matcha:"#6ea33a",yuzu:"#ffc21a",ramune:"#7cc6f0"}[kind];
+    const g="dg"+(++UID);
+    let s=`<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".55" stop-color="${top}"/><stop offset=".6" stop-color="${bot}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs><ellipse cx="100" cy="176" rx="48" ry="9" fill="#000" opacity=".45"/>`;
+    if(kind==="ramune") return svg(s+`<path d="M78 172 L78 92 Q78 76 90 68 L90 40 L110 40 L110 68 Q122 76 122 92 L122 172 Q100 178 78 172Z" fill="url(#${g})" opacity=".9"/><rect x="88" y="30" width="24" height="12" rx="3" fill="#e84a5f"/><circle cx="100" cy="74" r="8" fill="#fff" opacity=".7"/><rect x="82" y="110" width="36" height="30" rx="4" fill="#fff" opacity=".85"/><text x="100" y="130" text-anchor="middle" font-size="11" font-weight="900" fill="#2a6fb0">ラムネ</text><path d="M84 90 L84 166" stroke="#fff" stroke-width="3" opacity=".35"/>`);
+    s+=`<path d="M62 60 L72 172 Q100 180 128 172 L138 60Z" fill="url(#${g})" opacity=".92"/><path d="M62 60 L138 60" stroke="#fff" stroke-width="2" opacity=".5"/><path d="M70 70 L78 166" stroke="#fff" stroke-width="4" opacity=".25"/>`;
+    if(kind==="yuzu") s+=`<rect x="80" y="72" width="22" height="22" rx="4" fill="#fff" opacity=".45" transform="rotate(14 90 82)"/><rect x="104" y="90" width="20" height="20" rx="4" fill="#fff" opacity=".4" transform="rotate(-10 114 100)"/><circle cx="128" cy="58" r="20" fill="#ffd21a"/><circle cx="128" cy="58" r="15" fill="#fff3a6"/>${[0,60,120].map(a=>`<path d="M113 58 L143 58" stroke="#ffd21a" stroke-width="2" transform="rotate(${a} 128 58)"/>`).join("")}<rect x="112" y="20" width="5" height="60" rx="2" fill="#3fa36a" transform="rotate(14 114 50)"/>`;
+    else s+=`<path d="M70 66 q30 10 60 0" stroke="#6ea33a" stroke-width="3" fill="none" opacity=".5"/><rect x="112" y="18" width="5" height="64" rx="2" fill="#2b2b33" transform="rotate(12 114 50)"/>`;
+    return svg(s);
+  },
+  mochi(){let s=plate();[["#f7c6d6","#f9dbe5",72,104],["#c7e3a3","#ddf0c4",128,96],["#f4e2b8","#fbf0d6",102,138]].forEach(([a,b,x,y])=>{
+    s+=`<ellipse cx="${x+3}" cy="${y+10}" rx="26" ry="20" fill="#000" opacity=".4"/><ellipse cx="${x}" cy="${y}" rx="26" ry="23" fill="${a}"/><ellipse cx="${x-7}" cy="${y-8}" rx="10" ry="6" fill="${b}"/>`+dots(x,y,4,22,10,["#ffffff"],1.3)});
+    return svg(s+`<path d="M150 70 q14 -4 18 8 q-12 8 -18 -8z" fill="#5c9a35"/>`);},
+};
+
+/* ---------------- MENU ---------------- */
+const R = (o)=>()=>ART.roll(o);
+const MENU = [
+  // Signature
+  {cat:"Signature",name:"Okadzaki Dragon",price:4290,pcs:"8 pcs · 280 g",tags:["hit"],desc:"Our signature: tempura shrimp and cucumber inside, topped with glazed eel, avocado and sweet unagi sauce.",ing:["Eel","Tempura shrimp","Avocado","Cucumber","Unagi sauce","Sesame"],art:R({out:"sesame",fill:[C.shrimp,C.cuc],top:"eel",sauce:"#3d1a08"})},
+  {cat:"Signature",name:"Red Samurai",price:3990,pcs:"8 pcs · 260 g",tags:["spicy","new"],desc:"Spicy tuna and cucumber, crowned with flame-torched salmon and a fiery sriracha mayo.",ing:["Tuna","Salmon","Cucumber","Sriracha mayo","Spring onion"],art:R({out:"rice",fill:[C.tuna,C.cuc],top:"salmon",torch:1,sauce:C.spicy})},
+  {cat:"Signature",name:"Golden Philadelphia",price:4490,pcs:"8 pcs · 300 g",tags:["hit"],desc:"Double salmon, extra cream cheese and avocado, finished with golden tobiko on every piece.",ing:["Salmon","Cream cheese","Avocado","Tobiko"],art:R({out:"rice",fill:[C.cheese,C.avo],top:"salmon",crown:C.tobiko})},
+  {cat:"Signature",name:"Sakura Bloom",price:3790,pcs:"8 pcs · 250 g",tags:["new"],desc:"A light, fresh roll: salmon, mango and cream cheese wrapped in orange tobiko.",ing:["Salmon","Mango","Cream cheese","Tobiko"],art:R({out:"tobiko",fill:[C.salmon,C.mango,C.cheese]})},
+  // Classic
+  {cat:"Classic rolls",name:"Philadelphia",price:3490,pcs:"8 pcs · 250 g",tags:["hit"],desc:"The classic: fresh salmon on top, cream cheese and cucumber inside.",ing:["Salmon","Cream cheese","Cucumber"],art:R({out:"rice",fill:[C.cheese,C.cuc],top:"salmon"})},
+  {cat:"Classic rolls",name:"California",price:2890,pcs:"8 pcs · 230 g",tags:[],desc:"Snow crab, avocado and cucumber rolled in bright tobiko.",ing:["Snow crab","Avocado","Cucumber","Japanese mayo","Tobiko"],art:R({out:"tobiko",fill:[C.crab,C.avo,C.cuc]})},
+  {cat:"Classic rolls",name:"Spicy Tuna",price:3190,pcs:"8 pcs · 220 g",tags:["spicy"],desc:"Chopped tuna in spicy sauce with cucumber and toasted sesame.",ing:["Tuna","Spicy sauce","Cucumber","Sesame"],art:R({out:"sesame",fill:[C.tuna,C.cuc]})},
+  {cat:"Classic rolls",name:"Salmon Maki",price:1690,pcs:"6 pcs · 120 g",tags:[],desc:"Simple and perfect — salmon wrapped in rice and nori.",ing:["Salmon","Rice","Nori"],art:R({out:"nori",fill:[C.salmon]})},
+  {cat:"Classic rolls",name:"Avocado & Cucumber Maki",price:1290,pcs:"6 pcs · 120 g",tags:["veg"],desc:"Fresh, light and fully vegetarian.",ing:["Avocado","Cucumber","Rice","Nori"],art:R({out:"nori",fill:[C.avo,C.cuc]})},
+  {cat:"Classic rolls",name:"Crispy Tempura Roll",price:3290,pcs:"8 pcs · 260 g",tags:["hit"],desc:"Served warm and crunchy: salmon, cream cheese and crab fried in golden tempura batter.",ing:["Salmon","Cream cheese","Snow crab","Tempura batter","Unagi sauce"],art:R({out:"tempura",fill:[C.salmon,C.cheese,C.crab],sauce:"#3d1a08"})},
+  // Baked
+  {cat:"Baked rolls",name:"Baked Salmon",price:3390,pcs:"8 pcs · 270 g",tags:["hit"],desc:"Salmon and cream cheese under a warm, golden cheese-and-mayo cap.",ing:["Salmon","Cream cheese","Cucumber","Baked cheese cap"],art:R({out:"rice",fill:[C.salmon,C.cheese],top:"baked",onion:1})},
+  {cat:"Baked rolls",name:"Volcano Shrimp",price:3590,pcs:"8 pcs · 280 g",tags:["spicy"],desc:"Shrimp and avocado baked with spicy sauce and tobiko. Hot in every sense.",ing:["Shrimp","Avocado","Spicy sauce","Tobiko"],art:R({out:"rice",fill:[C.shrimp,C.avo],top:"baked",sauce:C.spicy})},
+  {cat:"Baked rolls",name:"Baked Crab",price:2990,pcs:"8 pcs · 260 g",tags:[],desc:"Snow crab and cucumber with a baked creamy cap and unagi drizzle.",ing:["Snow crab","Cucumber","Baked cheese cap","Unagi sauce"],art:R({out:"rice",fill:[C.crab,C.cuc],top:"baked",onion:1})},
+  // Nigiri
+  {cat:"Nigiri",name:"Salmon Nigiri",price:1290,pcs:"2 pcs",tags:["hit"],desc:"Hand-pressed rice with a thick slice of fresh salmon.",ing:["Salmon","Rice"],art:()=>ART.nigiri("salmon")},
+  {cat:"Nigiri",name:"Tuna Nigiri",price:1390,pcs:"2 pcs",tags:[],desc:"Lean, ruby-red tuna on seasoned rice.",ing:["Tuna","Rice"],art:()=>ART.nigiri("tuna")},
+  {cat:"Nigiri",name:"Eel Nigiri",price:1490,pcs:"2 pcs",tags:[],desc:"Grilled eel with unagi glaze, tied with nori.",ing:["Eel","Unagi sauce","Rice","Nori"],art:()=>ART.nigiri("eel")},
+  {cat:"Nigiri",name:"Shrimp Nigiri",price:1190,pcs:"2 pcs",tags:[],desc:"Sweet butterflied shrimp on rice.",ing:["Shrimp","Rice"],art:()=>ART.nigiri("shrimp")},
+  // Sets
+  {cat:"Sets",name:"Okadzaki Duo",price:8990,pcs:"24 pcs · for 2",tags:["hit"],desc:"Perfect for two: Philadelphia, California and Baked Salmon.",ing:["Philadelphia","California","Baked Salmon"],art:()=>ART.set([{out:"rice",fill:[C.cheese,C.cuc],top:"salmon"},{out:"tobiko",fill:[C.crab,C.avo,C.cuc]},{out:"rice",fill:[C.salmon,C.cheese],top:"baked"}])},
+  {cat:"Sets",name:"Samurai Party",price:15990,pcs:"48 pcs · for 4–5",tags:["hit"],desc:"Six rolls for a big night in: Dragon, Red Samurai, Philadelphia, California, Volcano Shrimp and Crispy Tempura.",ing:["Okadzaki Dragon","Red Samurai","Philadelphia","California","Volcano Shrimp","Crispy Tempura"],art:()=>ART.set([{out:"sesame",fill:[C.shrimp,C.cuc],top:"eel"},{out:"rice",fill:[C.tuna,C.cuc],top:"salmon"},{out:"tobiko",fill:[C.crab,C.avo,C.cuc]},{out:"rice",fill:[C.shrimp,C.avo],top:"baked"},{out:"tempura",fill:[C.salmon,C.cheese,C.crab]},{out:"rice",fill:[C.cheese,C.cuc],top:"salmon"}])},
+  {cat:"Sets",name:"Hot Box",price:9490,pcs:"24 pcs · for 2–3",tags:["new"],desc:"Everything warm: Baked Salmon, Volcano Shrimp and Crispy Tempura Roll.",ing:["Baked Salmon","Volcano Shrimp","Crispy Tempura"],art:()=>ART.set([{out:"rice",fill:[C.salmon,C.cheese],top:"baked",onion:1},{out:"tempura",fill:[C.salmon,C.cheese,C.crab]},{out:"rice",fill:[C.shrimp,C.avo],top:"baked"}])},
+  {cat:"Sets",name:"Nigiri Omakase",price:6490,pcs:"10 pcs",tags:[],desc:"Chef's selection of nigiri: salmon, tuna, eel and shrimp.",ing:["Salmon","Tuna","Eel","Shrimp"],art:()=>ART.nigiriSet()},
+  {cat:"Sets",name:"Green Garden",price:5490,pcs:"22 pcs · vegetarian",tags:["veg"],desc:"A fully vegetarian set: avocado, cucumber, mango and veggie futomaki.",ing:["Avocado","Cucumber","Mango","Carrot","Omelet"],art:()=>ART.set([{out:"nori",fill:[C.avo,C.cuc]},{out:"sesame",fill:[C.mango,C.avo]},{out:"nori",fill:[C.cuc,C.carrot,C.omelet]}])},
+  // Hot & sides
+  {cat:"Hot & sides",name:"Miso Soup",price:1190,pcs:"300 ml",tags:["veg"],desc:"Classic miso broth with tofu, wakame and spring onion.",ing:["Miso","Tofu","Wakame","Spring onion"],art:()=>ART.bowl("miso")},
+  {cat:"Hot & sides",name:"Chicken Yaki Udon",price:2790,pcs:"350 g",tags:[],desc:"Thick wok-fried udon noodles with teriyaki chicken, vegetables and sesame.",ing:["Udon","Chicken","Teriyaki","Vegetables","Sesame"],art:()=>ART.bowl("udon")},
+  {cat:"Hot & sides",name:"Gyoza",price:1990,pcs:"5 pcs",tags:[],desc:"Pan-fried dumplings with juicy chicken filling and a soy-vinegar dip.",ing:["Chicken","Cabbage","Ginger","Soy dip"],art:()=>ART.gyoza()},
+  {cat:"Hot & sides",name:"Edamame",price:1490,pcs:"200 g",tags:["veg"],desc:"Steamed young soybeans with sea salt.",ing:["Edamame","Sea salt"],art:()=>ART.edamame()},
+  // Drinks
+  {cat:"Drinks",name:"Iced Matcha Latte",price:1590,pcs:"400 ml",tags:["new"],desc:"Ceremonial-grade matcha over milk and ice.",ing:["Matcha","Milk","Ice"],art:()=>ART.drink("matcha")},
+  {cat:"Drinks",name:"Yuzu Lemonade",price:1390,pcs:"400 ml",tags:["hit"],desc:"Our homemade citrus lemonade with Japanese yuzu.",ing:["Yuzu","Lemon","Soda","Ice"],art:()=>ART.drink("yuzu")},
+  {cat:"Drinks",name:"Ramune Soda",price:1290,pcs:"200 ml",tags:[],desc:"The famous Japanese marble soda.",ing:["Original flavour"],art:()=>ART.drink("ramune")},
+  {cat:"Drinks",name:"Sencha Green Tea",price:990,pcs:"pot · 500 ml",tags:["veg"],desc:"Hot Japanese green tea in a pot.",ing:["Sencha"],art:()=>ART.drink("tea")},
+  // Desserts
+  {cat:"Desserts",name:"Mochi Trio",price:1890,pcs:"3 pcs",tags:["new"],desc:"Soft rice-dough mochi with ice cream: strawberry, matcha and mango.",ing:["Strawberry","Matcha","Mango"],art:()=>ART.mochi()},
+];
+const BADGE={hit:'<span class="badge hit">HIT</span>',new:'<span class="badge new">NEW</span>',spicy:'<span class="badge">🌶</span>',veg:'<span class="badge">🌱</span>'};
+const TAGTXT={hit:"⭐ Bestseller",new:"✨ New",spicy:"🌶 Spicy",veg:"🌱 Vegetarian"};
+
+/* ---------------- APP ---------------- */
+const tg = window.Telegram?.WebApp;
+const inTG = !!(tg && tg.initData);
+const qs = new URLSearchParams(location.search);
+const API = qs.get("api");
+if (tg){ tg.ready(); tg.expand(); try{tg.setHeaderColor("#1a0f12");tg.setBackgroundColor("#0d0d10");tg.disableVerticalSwipes&&tg.disableVerticalSwipes();}catch(e){} }
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString("ru-RU").replace(/,/g," ") + " " + CONFIG.currency;
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const haptic = (t="light") => { try{ tg?.HapticFeedback?.impactOccurred(t) }catch(e){} };
+const cart = {}; let curCat = "All";
+MENU.forEach((m,i)=>{ m.i=i; m.svg=m.art(); });
+
+$("chips").innerHTML = [`🕚 ${CONFIG.hours}`,`⏱ ${CONFIG.deliveryTime}`,`🛵 Free delivery from ${fmt(CONFIG.freeDeliveryFrom)}`, CONFIG.pickupDiscount?`🏃 −${CONFIG.pickupDiscount}% on pickup`:""].filter(Boolean).map(t=>`<span class="chip">${t}</span>`).join("");
+
+const user = tg?.initDataUnsafe?.user;
+if (user){ $("oName").value = $("bName").value = [user.first_name,user.last_name].filter(Boolean).join(" "); }
+try{ const saved=JSON.parse(localStorage.getItem("okd_contact")||"{}"); if(saved.phone){$("oPhone").value=$("bPhone").value=saved.phone} if(saved.addr)$("oAddr").value=saved.addr; if(saved.name&&!user){$("oName").value=$("bName").value=saved.name} }catch(e){}
+
+/* menu */
+function cats(){ return ["All",...new Set(MENU.map(i=>i.cat))]; }
+function renderCats(){
+  $("cats").innerHTML = cats().map(c=>`<button class="cat ${c===curCat?"active":""}" data-c="${c}">${c}</button>`).join("");
+  $("cats").querySelectorAll(".cat").forEach(b=>b.onclick=()=>{curCat=b.dataset.c;haptic();renderCats();renderList();window.scrollTo({top:document.querySelector(".tabs").offsetTop-8,behavior:"smooth"});});
+}
+function ctl(i){
+  const q=cart[i]||0;
+  return q?`<div class="qty"><button data-m="${i}">−</button><span>${q}</span><button data-p="${i}">+</button></div>`:`<button class="add" data-p="${i}">+</button>`;
+}
+function card(m){
+  return `<div class="item" data-open="${m.i}"><div class="pic">${m.svg}</div><div class="badges">${m.tags.map(t=>BADGE[t]).join("")}</div>
+   <div class="info"><div class="name">${m.name}</div><div class="meta">${m.pcs}</div><div class="row"><div class="price">${fmt(m.price)}</div><div class="ctl" data-ctl="${m.i}">${ctl(m.i)}</div></div></div></div>`;
+}
+function renderList(){
+  const groups = curCat==="All" ? cats().slice(1) : [curCat];
+  $("list").innerHTML = groups.map(g=>`<div class="sec">${g}</div><div class="grid">${MENU.filter(m=>m.cat===g).map(card).join("")}</div>`).join("");
+  bind($("list"));
+}
+function bind(root){
+  root.querySelectorAll("[data-p]").forEach(b=>b.onclick=e=>{e.stopPropagation();cart[b.dataset.p]=(cart[b.dataset.p]||0)+1;haptic();refresh();});
+  root.querySelectorAll("[data-m]").forEach(b=>b.onclick=e=>{e.stopPropagation();const i=b.dataset.m;cart[i]--;if(cart[i]<=0)delete cart[i];haptic();refresh();});
+  root.querySelectorAll("[data-open]").forEach(c=>c.onclick=()=>openItem(+c.dataset.open));
+}
+function refresh(){
+  document.querySelectorAll("[data-ctl]").forEach(el=>{el.innerHTML=ctl(el.dataset.ctl);bind(el)});
+  if(openIdx!==null){ $("dCtl").innerHTML=bigCtl(openIdx); bind($("dCtl")); }
+  if($("cSheet").classList.contains("open")) renderCheckout();
+  updateBar();
+}
+function count(){let n=0,s=0;for(const i in cart){n+=cart[i];s+=cart[i]*MENU[i].price}return{n,s}}
+
+/* item sheet */
+let openIdx=null;
+function bigCtl(i){ const q=cart[i]||0; return q?`<div class="qty" style="padding:5px"><button data-m="${i}" style="width:38px;height:38px">−</button><span style="min-width:24px;font-size:17px">${q}</span><button data-p="${i}" style="width:38px;height:38px">+</button></div>`:`<button class="big" style="margin:0;padding:13px 22px;width:auto" data-p="${i}">Add to order</button>`; }
+function openItem(i){
+  const m=MENU[i]; openIdx=i; haptic();
+  $("dPic").innerHTML=m.svg; $("dName").textContent=m.name; $("dDesc").textContent=m.desc;
+  $("dTags").innerHTML=[`<span class="tag">${m.pcs}</span>`,...m.tags.map(t=>`<span class="tag">${TAGTXT[t]}</span>`),...m.ing.map(x=>`<span class="tag">${x}</span>`)].join("");
+  $("dPrice").textContent=fmt(m.price); $("dCtl").innerHTML=bigCtl(i); bind($("dCtl"));
+  openSheet("dSheet");
+}
+
+/* sheets + native buttons */
+const stack=[];
+function openSheet(id){ $(id).classList.add("open"); stack.push(id); tg?.BackButton?.show(); updateBar(); }
+function closeSheet(){ const id=stack.pop(); if(id) $(id).classList.remove("open"); if(id==="dSheet") openIdx=null; if(!stack.length) tg?.BackButton?.hide(); updateBar(); }
+["dSheet","cSheet"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target.id===id)closeSheet()}));
+tg?.BackButton?.onClick(closeSheet);
+$("oClose").onclick=closeSheet;
+
+function updateBar(){
+  const {n,s}=count(); const onMenu=$("page-menu").classList.contains("active");
+  const inCheckout=$("cSheet").classList.contains("open");
+  const show = n>0 && onMenu && !inCheckout;
+  if(inTG && tg.MainButton){
+    if(show){ tg.MainButton.setParams({text:`View order · ${fmt(s)}`,color:"#d7263d",text_color:"#ffffff",is_visible:true}); }
+    else tg.MainButton.hide();
+    $("cartbar").style.display="none";
+  } else {
+    $("cartbar").style.display = show?"flex":"none";
+    $("cartCount").textContent=`🛒 ${n} item${n>1?"s":""}`; $("cartSum").textContent=fmt(s)+"  →";
+  }
+}
+function openCheckout(){ renderCheckout(); openSheet("cSheet"); haptic("medium"); }
+$("cartbar").onclick=openCheckout;
+tg?.MainButton?.onClick(openCheckout);
+
+/* checkout */
+let mode="Delivery", when="As soon as possible", pay="Card on receipt", sticks=2;
+function seg(id,cb){ $(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{ $(id).querySelectorAll("button").forEach(x=>x.classList.remove("active")); b.classList.add("active"); haptic(); cb(b.dataset.v); }); }
+seg("mode",v=>{mode=v;$("addrWrap").style.display=v==="Delivery"?"block":"none";renderCheckout()});
+seg("when",v=>{when=v;$("oTime").style.display=v==="later"?"block":"none"});
+seg("pay",v=>pay=v);
+$("cMinus").onclick=()=>{sticks=Math.max(0,sticks-1);$("cVal").textContent=sticks;haptic()};
+$("cPlus").onclick=()=>{sticks=Math.min(20,sticks+1);$("cVal").textContent=sticks;haptic()};
+
+function calc(){
+  const {s}=count();
+  const discount = mode==="Pickup" ? Math.round(s*CONFIG.pickupDiscount/100) : 0;
+  const fee = mode==="Delivery" && s<CONFIG.freeDeliveryFrom ? CONFIG.deliveryFee : 0;
+  return {sub:s,discount,fee,total:s-discount+fee};
+}
+function renderCheckout(){
+  const keys=Object.keys(cart);
+  if(!keys.length){ closeSheet(); return; }
+  $("lines").innerHTML = keys.map(i=>{const m=MENU[i];return `<div class="line"><div>${m.name}<br><small>${fmt(m.price)} · ${m.pcs}</small></div><div class="ctl" data-ctl="${i}">${ctl(i)}</div></div>`}).join("");
+  bind($("lines"));
+  const c=calc();
+  $("feeHint").textContent = c.sub>=CONFIG.freeDeliveryFrom?"free":`${fmt(CONFIG.deliveryFee)} · free from ${fmt(CONFIG.freeDeliveryFrom)}`;
+  $("pickHint").textContent = CONFIG.pickupDiscount?`−${CONFIG.pickupDiscount}%`:"";
+  $("sums").innerHTML = `<div class="sum" style="margin-top:14px"><span>Subtotal</span><span>${fmt(c.sub)}</span></div>`+
+    (c.discount?`<div class="sum"><span>Pickup discount −${CONFIG.pickupDiscount}%</span><span>−${fmt(c.discount)}</span></div>`:"")+
+    (mode==="Delivery"?`<div class="sum"><span>Delivery</span><span>${c.fee?fmt(c.fee):"Free"}</span></div>`:"")+
+    `<div class="total"><span>Total</span><span>${fmt(c.total)}</span></div>`;
+  const low = mode==="Delivery" && c.sub<CONFIG.minDelivery;
+  $("minNote").style.display=low?"block":"none";
+  $("minNote").textContent=`Minimum order for delivery is ${fmt(CONFIG.minDelivery)} — add ${fmt(CONFIG.minDelivery-c.sub)} more or choose pickup.`;
+  $("oSend").disabled=low;
+}
+
+/* booking */
+let bDay=null,bTime=null,guests=2,zone="Main hall",occ="";
+(function buildDays(){
+  const days=[]; const now=new Date();
+  for(let k=0;k<14;k++){const d=new Date(now);d.setDate(now.getDate()+k);days.push(d)}
+  $("days").innerHTML=days.map((d,k)=>`<button class="day ${k===0?"active":""}" data-k="${k}"><small>${k===0?"Today":k===1?"Tmrw":d.toLocaleDateString("en-GB",{weekday:"short"})}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString("en-GB",{month:"short"})}</small></button>`).join("");
+  bDay=days[0];
+  $("days").querySelectorAll(".day").forEach(b=>b.onclick=()=>{$("days").querySelectorAll(".day").forEach(x=>x.classList.remove("active"));b.classList.add("active");bDay=days[+b.dataset.k];haptic();buildSlots()});
+  buildSlots();
+})();
+function buildSlots(){
+  const now=new Date(), today=bDay.toDateString()===now.toDateString(); let html="";
+  for(let h=CONFIG.openHour;h<CONFIG.closeHour-1;h++)for(const mm of [0,30]){
+    const t=`${String(h).padStart(2,"0")}:${mm?"30":"00"}`; const past= today && (h*60+mm) < (now.getHours()*60+now.getMinutes()+60);
+    html+=`<button class="slot ${t===bTime&&!past?"active":""}" data-t="${t}" ${past?"disabled":""}>${t}</button>`;
+  }
+  $("slots").innerHTML=html;
+  if(bTime && !$("slots").querySelector(".slot.active")) bTime=null;
+  $("slots").querySelectorAll(".slot").forEach(b=>b.onclick=()=>{$("slots").querySelectorAll(".slot").forEach(x=>x.classList.remove("active"));b.classList.add("active");bTime=b.dataset.t;haptic()});
+}
+const gTxt=()=>`${guests} guest${guests>1?"s":""}`;
+$("gMinus").onclick=()=>{guests=Math.max(1,guests-1);$("gVal").textContent=gTxt();haptic()};
+$("gPlus").onclick=()=>{guests=Math.min(20,guests+1);$("gVal").textContent=gTxt();haptic()};
+seg("zone",v=>zone=v);
+$("occ").querySelectorAll("button").forEach(b=>b.onclick=()=>{const on=!b.classList.contains("active");$("occ").querySelectorAll("button").forEach(x=>x.classList.remove("active"));if(on){b.classList.add("active");occ=b.dataset.v}else occ="";haptic()});
+$("bInfo").textContent=`We hold tables for 15 minutes. For groups larger than 10, just write to us in the bot chat.`;
+
+/* tabs */
+function showTab(p){
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.page===p));
+  document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+p));
+  window.scrollTo({top:0}); updateBar();
+}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{haptic();showTab(t.dataset.page)});
+if(qs.get("tab")==="book") showTab("book");
+
+/* sending */
+function alertMsg(m){ tg?.showAlert ? tg.showAlert(m) : alert(m); }
+function validPhone(p){ return p.replace(/\D/g,"").length>=10; }
+function remember(name,phone,addr){ try{localStorage.setItem("okd_contact",JSON.stringify({name,phone,addr}))}catch(e){} }
+
+async function submit(payload, btn, label){
+  btn.disabled=true; btn.innerHTML=`<span class="spin"></span>`;
+  try{
+    if(API){
+      payload.initData = tg?.initData || "";
+      const r = await fetch(API,{method:"POST",body:JSON.stringify(payload)});
+      const j = await r.json();
+      if(!j.ok) throw new Error(j.error||"error");
+      return j.id;
+    }
+    if(CONFIG.fallbackAdmin){
+      const url=`https://t.me/${CONFIG.fallbackAdmin}?text=${encodeURIComponent(payload.text)}`;
+      tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url,"_blank"); return "—";
+    }
+    await new Promise(r=>setTimeout(r,700)); return "DEMO";
+  } catch(e){
+    alertMsg(e.message==="noadmin" ? "We're setting things up — please try again in a few minutes or write to us in the chat." : "Couldn't send. Please check your connection and try again.");
+    return null;
+  } finally { btn.disabled=false; btn.textContent=label; }
+}
+function success(id,title,text){
+  tg?.HapticFeedback?.notificationOccurred("success");
+  $("doneTitle").textContent=title; $("doneNum").textContent=id&&id!=="—"?`#${id}`:""; $("doneText").textContent=text;
+  while(stack.length) closeSheet();
+  tg?.MainButton?.hide(); $("done").classList.add("open");
+}
+$("doneClose").onclick=()=> tg?.close ? tg.close() : $("done").classList.remove("open");
+$("doneMore").onclick=()=>{$("done").classList.remove("open");updateBar()};
+
+$("oSend").onclick=async()=>{
+  const name=$("oName").value.trim(), phone=$("oPhone").value.trim(), addr=$("oAddr").value.trim();
+  if(!name) return alertMsg("Please enter your name");
+  if(!validPhone(phone)) return alertMsg("Please enter a valid phone number");
+  if(mode==="Delivery"&&!addr) return alertMsg("Please enter your delivery address");
+  const c=calc();
+  const items=Object.keys(cart).map(i=>({name:MENU[i].name,qty:cart[i],price:MENU[i].price}));
+  const fullAddr = mode==="Delivery" ? [addr,$("oApt").value&&"apt "+$("oApt").value,$("oEnt").value&&"entrance "+$("oEnt").value,$("oFloor").value&&"floor "+$("oFloor").value].filter(Boolean).join(", ") : "";
+  const time = when==="later" ? $("oTime").value : "As soon as possible";
+  const payload={kind:"order",items,...c,mode,address:fullAddr,time,payment:pay,sticks,name,phone,comment:$("oNote").value.trim(),currency:CONFIG.currency,
+    text:`🍣 NEW ORDER\n\n${items.map(x=>`• ${x.name} × ${x.qty}`).join("\n")}\n\nTotal: ${fmt(c.total)}\n${mode}${fullAddr?": "+fullAddr:""}\n${name}, ${phone}`};
+  remember(name,phone,addr);
+  const id=await submit(payload,$("oSend"),"Place order");
+  if(id===null) return;
+  for(const k in cart) delete cart[k];
+  refresh();
+  success(id,"Order received!", mode==="Delivery" ? `We'll confirm it in the chat in a moment. Estimated delivery: ${CONFIG.deliveryTime}.` : `We'll message you in the chat when it's ready for pickup.`);
+};
+
+$("bSend").onclick=async()=>{
+  const name=$("bName").value.trim(), phone=$("bPhone").value.trim();
+  if(!bTime) return alertMsg("Please choose a time");
+  if(!name) return alertMsg("Please enter your name");
+  if(!validPhone(phone)) return alertMsg("Please enter a valid phone number");
+  const date=bDay.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  const payload={kind:"booking",date,time:bTime,guests,zone,occasion:occ,name,phone,comment:$("bNote").value.trim(),
+    text:`🪑 TABLE BOOKING\n\n${date}, ${bTime}\n${gTxt()} · ${zone}${occ?" · "+occ:""}\n${name}, ${phone}`};
+  remember(name,phone,$("oAddr").value.trim());
+  const id=await submit(payload,$("bSend"),"Request booking");
+  if(id===null) return;
+  success(id,"Booking requested!",`${date} at ${bTime}, ${gTxt()}. We'll confirm your table in the chat shortly.`);
+};
+
+renderCats(); renderList(); updateBar();
+</script>
+</body>
+</html>
